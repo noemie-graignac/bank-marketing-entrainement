@@ -68,7 +68,7 @@ def build_pipeline(
     scaler: str = "standard",
     **params,
 ) -> Pipeline:
-    """Assemble le prétraitement et le modèle choisi dans un Pipeline."""
+    """Assemble  le prétraitement et le modèle choisi dans un Pipeline."""
     if model == "logreg":
         classifier = LogisticRegression(max_iter=1000, **params)
     elif model == "hgb":
