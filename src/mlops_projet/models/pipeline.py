@@ -22,6 +22,8 @@ NUMERIQUES = [
     "deja_contacte",
     "solde_negatif",
     "nb_contacts_total",
+    "deux_prets",
+    "contact_inconnu",
 ]
 
 CATEGORIELLES = [
