@@ -4,7 +4,6 @@ import pandas as pd
 
 from mlops_projet.data.schema import validate_bank_data
 
-
 # Racine du dépôt : 3 dossiers au-dessus de ce fichier
 DATA_PATH = Path(__file__).resolve().parents[3] / "data" / "bank-full.csv"
 
