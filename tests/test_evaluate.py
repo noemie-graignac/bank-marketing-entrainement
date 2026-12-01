@@ -10,6 +10,7 @@ PROBA = np.array([0.9, 0.4, 0.2, 0.05])
 @pytest.mark.parametrize(
     ("seuil", "cout_attendu"),
     [
+        (0.9, 55.0),
         (0.5, 55.0),
         (0.3, 60.0),
         (0.1, 15.0),
