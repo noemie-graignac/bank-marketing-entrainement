@@ -3,3 +3,5 @@
 __pycache__/
 *.pkl
 .env
+
+revision_eda_fe_modelisation.ipynb
