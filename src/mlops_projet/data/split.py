@@ -10,8 +10,7 @@ VAL_SIZE = 0.25
 
 
 def charger_et_decouper() -> tuple[
-    pd.DataFrame, pd.DataFrame, pd.DataFrame,
-    pd.Series, pd.Series, pd.Series
+    pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.Series, pd.Series, pd.Series
 ]:
     """60 % train (apprendre), 20 % validation (choisir), 20 % test (annoncer)."""
     df = load_bank_data()

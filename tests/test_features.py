@@ -1,4 +1,5 @@
 import pandas as pd
+
 from mlops_projet.data.load import load_bank_data
 from mlops_projet.features.build import build_features, build_target
 
@@ -32,16 +33,18 @@ def test_meme_calcul_entrainement_et_prediction():
 
 
 def test_deux_prets():
-    df = pd.DataFrame({
-        "housing": ["yes", "yes", "no", "no"],
-        "loan": ["yes", "no", "yes", "no"],
-        "contact": ["cellular", "telephone", "unknown", "cellular"],
-        "pdays": [-1, -1, -1, -1],
-        "balance": [100, 200, 300, 400],
-        "campaign": [1, 1, 1, 1],
-        "previous": [0, 0, 0, 0],
-        "age": [25, 35, 45, 55],
-    })
+    df = pd.DataFrame(
+        {
+            "housing": ["yes", "yes", "no", "no"],
+            "loan": ["yes", "no", "yes", "no"],
+            "contact": ["cellular", "telephone", "unknown", "cellular"],
+            "pdays": [-1, -1, -1, -1],
+            "balance": [100, 200, 300, 400],
+            "campaign": [1, 1, 1, 1],
+            "previous": [0, 0, 0, 0],
+            "age": [25, 35, 45, 55],
+        }
+    )
 
     features = build_features(df)
 
