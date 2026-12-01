@@ -1,34 +1,100 @@
-# Comparaison des modèles et des normalisations
+# TP Seance 3 - Pipeline et MLflow
 
-## 1. Résultats de la recherche d'hyperparamètres (PR AUC en validation croisée)
+## Partie 1 - Donnees et modeles
 
-| Modèle | `standard` (`StandardScaler`) | `robust` (`RobustScaler`) | `minmax` (`MinMaxScaler`) | Meilleur réglage retenu |
-| :--- | :---: | :---: | :---: | :--- |
-| **logreg** (`LogisticRegression`) | `0.390` | `0.390` | `0.390` | `C = 1.0` (`0.390` sur les 3 scalers) |
-| **hgb** (`HistGradientBoostingClassifier`) | `0.430` | `0.430` | `0.430` | `learning_rate = 0.05`, `max_depth = None` (`0.430` sur les 3 scalers) |
-| **rf** (`RandomForestClassifier`) | `0.417` | `0.417` | `0.417` | `max_depth = None`, `min_samples_leaf = 5` (`0.417` sur les 3 scalers) |
-| **knn** (`KNeighborsClassifier`) | `0.337` | `0.317` | `0.351` | `n_neighbors = 100` (`0.351` avec `minmax`, `0.337` avec `standard`) ; `n_neighbors = 50` (`0.317` avec `robust`) |
+### Decoupage des donnees
 
----
+Train : 27126 clients.
+Validation : 9042 clients.
+Test : 9043 clients.
 
-## 2. Analyse des résultats
+La stratification permet de conserver 11,7 % de souscriptions dans chaque ensemble.
 
-### 1. Quel modèle la normalisation ne change-t-elle pas ? Lequel change-t-elle le plus ? Pourquoi ?
-* **Modèles insensibles à la normalisation (`hgb` et `rf`) :** Les modèles à base d'arbres de décision (`HistGradientBoostingClassifier` et `RandomForestClassifier`) conservent exactement le même score PR AUC (`0.430` et `0.417`) et les mêmes hyperparamètres optimaux quelle que soit la normalisation appliquée. En effet, un arbre partitionne l'espace en comparant chaque variable à des seuils ($x_j \le s$). Les normalisations utilisées (`StandardScaler`, `RobustScaler`, `MinMaxScaler`) sont des transformations affines strictement croissantes qui préservent l'ordre des observations : les coupures optimales restent donc équivalentes.
-* **Modèle le plus sensible (`knn`) :** `KNeighborsClassifier` varie fortement selon le scaler (`0.317` en `robust`, `0.337` en `standard`, `0.351` en `minmax`). Contrairement aux arbres qui découpent par seuils, KNN calcule des distances (euclidiennes) entre clients dans l'espace des features : toute modification de l'échelle relative d'une variable change directement le voisinage le plus proche. *(La régression logistique utilise quant à elle des poids linéaires pénalisés en $L_2$ ; son optimum reste ici stable à `0.390` pour $C=1.0$, même si l'échelle affecte la vitesse de convergence du solveur et l'effet de la régularisation sur les petits $C$.)*
+### Pourquoi 46 colonnes et pas 19 ?
 
-### 2. Pourquoi `knn` est-il le moins bon avec `RobustScaler` ?
-* La variable `pdays` (nombre de jours écoulés depuis le dernier contact) vaut `-1` pour la grande majorité des clients (plus de 80 % des observations n'ont jamais été contactées auparavant).
-* Par conséquent, son 1er quartile ($Q_1$), sa médiane et son 3e quartile ($Q_3$) sont tous égaux à `-1`, ce qui donne un écart interquartile nul ($\text{IQR} = Q_3 - Q_1 = 0$).
-* Dans `scikit-learn`, lorsqu'un `RobustScaler` rencontre une colonne avec $\text{IQR} = 0$, il ne divise pas par l'IQR (il laisse l'écart brut après soustraction de la médiane, soit $x - (-1)$). Les quelques clients ayant un `pdays` positif (par exemple `100` à `800` jours) conservent donc des valeurs brutes très grandes face aux autres variables normalisées autour de `[-1, 1]`. Cette variable écrase le calcul des distances euclidiennes dans KNN et dégrade ses prédictions (`0.317`).
+OneHotEncoder transforme les variables categorielles en plusieurs colonnes binaires, ce qui augmente le nombre de colonnes.
 
-### 3. En `standard`, le meilleur $k$ de `knn` est `100`, le bord de la grille. Que faire ?
-* Lorsque le meilleur hyperparamètre sélectionné se situe à la borne supérieure de la grille (`n_neighbors = 100` sur `[25, 50, 100]`), il est possible que l'optimum réel se trouve au-delà de `100` (un $k$ plus grand lisse davantage le bruit sur un jeu déséquilibré).
-* **Action à mener :** Élargir la grille de recherche vers des valeurs supérieures (par exemple `[100, 150, 200, 300]`) et relancer la validation croisée afin de vérifier si la PR AUC continue d'augmenter ou finit par redescendre (sous-apprentissage).
+### Cout metier
 
-### 4. Pourquoi chercher sur le `train` seulement, jamais sur la `validation` ni le `test` ?
-* **Éviter la fuite de données (*data leakage*) et le surapprentissage de sélection :** Si l'on choisissait les hyperparamètres en évaluant sur `validation` ou `test`, les choix du modèle seraient optimisés spécifiquement pour ces jeux, ce qui biaiserait l'estimation de performance.
-* **Respecter le rôle de chaque jeu :**
-  * Le jeu **`train`** (via la validation croisée interne `StratifiedKFold`) sert à apprendre les paramètres et sélectionner les hyperparamètres.
-  * Le jeu **`validation`** reste ainsi vierge pour choisir le seuil de décision métier (`meilleur_seuil`) et comparer équitablement les familles de modèles (`cout_val`).
-  * Le jeu **`test`** n'est utilisé qu'une seule fois à la toute fin pour mesurer la performance réelle attendue en production (`cout_test`, `pr_auc`).
+La fonction cout_metier additionne le cout des appels et le cout des clients interesses non appeles.
+
+Au seuil de 0.3 :
+- Deux clients appeles : 2 * 5 = 10 euros.
+- Un client manque : 1 * 50 = 50 euros.
+- Cout total = 60 euros.
+
+Le meilleur seuil parmi les trois proposes est 0.1, avec un cout de 15 euros.
+
+### Comparaison des modeles
+
+Resultats initiaux avant l'ajout des deux features manquantes.
+
+| Modele | Standard | Robust | MinMax |
+|---|---|---|---|
+| logreg | 0.390 | 0.390 | 0.390 |
+| hgb | 0.430 | 0.430 | 0.430 |
+| rf | 0.417 | 0.417 | 0.417 |
+| knn | 0.337 | 0.317 | 0.351 |
+
+Meilleurs hyperparametres :
+
+- logreg : C = 1.0
+- hgb : learning_rate = 0.05, max_depth = None
+- rf : max_depth = None, min_samples_leaf = 5
+- knn : k = 100 en standard, 50 en robust et 100 en minmax.
+
+### Questions
+
+1. HGB et RF sont peu sensibles a la normalisation car ils utilisent des seuils. KNN est le plus sensible car il utilise les distances. Logreg utilise des poids et peut aussi etre influence par la normalisation.
+
+2. KNN fonctionne moins bien avec RobustScaler car l'ecart interquartile de pdays est nul. Cette variable peut alors avoir trop d'importance dans le calcul des distances.
+
+3. Le meilleur k est au bord de la grille. Il faut tester des valeurs superieures a 100.
+
+4. On cherche les hyperparametres uniquement sur le train pour eviter les fuites de donnees et garder la validation et le test independants de la recherche.
+
+## Partie 2 - Ruff et pytest
+
+### Ruff
+
+Ruff a detecte 5 erreurs I001 et une erreur F601.
+
+La cle pdays etait presente deux fois dans le schema. La deuxieme declaration ecrasait la premiere. Nous avons conserve la regle comprise entre -1 et 900.
+
+Resultat : All checks passed et 14 passed.
+
+### Explication des tests
+
+- test_toutes_les_colonnes : evite les colonnes manquantes ou dupliquees.
+- test_proba_entre_0_et_1 : evite les probabilites invalides.
+- test_normalisation_choisie : verifie que le bon scaler est utilise.
+- test_deterministe : garantit la reproductibilite des predictions testees.
+- test_categorie_inconnue : evite un plantage avec une categorie inconnue.
+- test_noms_inconnus : verifie qu'un nom invalide provoque une ValueError.
+
+Le premier test a detecte deux colonnes manquantes : deux_prets et contact_inconnu. Nous les avons ajoutees au pipeline.
+
+Resultat : All checks passed et 26 passed.
+
+### Verification des tests
+
+A completer apres les manipulations de l'etape 4.
+
+## Partie 3 - MLflow
+
+### Resultats avec StandardScaler
+
+| Modele | PR AUC CV | Seuil | Cout validation |
+|---|---|---|---|
+| hgb | 0.429 | 0.10 | 28570 euros |
+| rf | 0.417 | 0.15 | 29270 euros |
+| knn | 0.337 | 0.10 | 31955 euros |
+| logreg | 0.390 | 0.10 | 32085 euros |
+
+### Quel modele choisir et pourquoi ?
+
+Nous choisissons HGB car il possede le cout de validation le plus faible, soit 28570 euros, avec un seuil de 0.10.
+
+### Pourquoi choisir sur cout_val et pas cout_test ?
+
+La validation sert a choisir le meilleur modele et son seuil. Le test doit rester independant pour evaluer les performances finales sans biais.
