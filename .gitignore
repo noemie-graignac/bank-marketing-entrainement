@@ -5,3 +5,6 @@ __pycache__/
 .env
 
 revision_eda_fe_modelisation.ipynb
+
+mlflow.db
+mlruns/
