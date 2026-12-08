@@ -77,17 +77,17 @@ def main() -> None:
 
         mlflow.set_tags(
             {
-		"data_md5": md5,
-		"git_dirty": dirty,
-		"candidat": args.register,
+                "data_md5": md5,
+                "git_dirty": dirty,
+                "candidat": args.register,
             }
         )
 
         mlflow.sklearn.log_model(
-		pipeline,
-		name="model",
-		skops_trusted_types=TRUSTED_TYPES,
-		registered_model_name=MODEL_NAME if args.register else None,
+            pipeline,
+            name="model",
+            skops_trusted_types=TRUSTED_TYPES,
+            registered_model_name=MODEL_NAME if args.register else None,
         )
 
         print(f"{args.model}-{args.scaler} : seuil={seuil}, cout_val={cout_val:.0f} €")
