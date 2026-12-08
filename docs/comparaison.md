@@ -98,3 +98,14 @@ Nous choisissons HGB car il possede le cout de validation le plus faible, soit 2
 ### Pourquoi choisir sur cout_val et pas cout_test ?
 
 La validation sert a choisir le meilleur modele et son seuil. Le test doit rester independant pour evaluer les performances finales sans biais.
+
+# TP Seance 4 - CI CD & réentrainement continu
+
+## Partie 1 - Le registre de modèles
+### 1. Pourquoi l’API de la séance 5 chargera-t-elle @champion, et non version 2 ?
+
+Un alias est un pointeur qui peut être déplacé alors qu'une version est figée. L'API charge toujours le modèle en production : quand un meilleur modèle est promu, il suffit de déplacer l'alias, sans modifier le code ni redéployer. Cela permet aussi un retour arrière immédiat
+
+### 2. Pourquoi le challenger doit-il être un autre type de modèle ?
+
+Deux modèles du même type (par exemple deux hgb) feraient presque les mêmes erreurs, donc la comparaison n'apprendrait rien. Un modèle d'une autre famille (ici rf face à hgb) est un vrai concurrent et un repli crédible si le champion se dégrade
