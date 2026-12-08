@@ -1,4 +1,5 @@
 import pandas as pd
+import os
 from sklearn.model_selection import train_test_split
 
 from mlops_projet.data.load import load_bank_data
