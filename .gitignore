@@ -7,4 +7,5 @@ __pycache__/
 revision_eda_fe_modelisation.ipynb
 
 mlflow.db
-mlruns/
+mlruns/lots_a_venir/
+rapport_derive.json
