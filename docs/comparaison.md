@@ -109,3 +109,83 @@ Un alias est un pointeur qui peut être déplacé alors qu'une version est figé
 ### 2. Pourquoi le challenger doit-il être un autre type de modèle ?
 
 Deux modèles du même type (par exemple deux hgb) feraient presque les mêmes erreurs, donc la comparaison n'apprendrait rien. Un modèle d'une autre famille (ici rf face à hgb) est un vrai concurrent et un repli crédible si le champion se dégrade
+
+
+
+
+
+## Partie 3 - Dérive et réentraînement continu
+
+### 1. Pourquoi avoir exclu la colonne month ?
+
+On a exclu la colonne month car elle dépend de la saison.
+Les mois changent naturellement entre les lots.
+Cela ne signifie pas forcément que le comportement des clients a changé.
+
+### 2. Pourquoi le contrat refuse-t-il le lot 3 ?
+
+Le lot 3 ne respecte pas la règle taux_de_yes_plausible,
+qui impose un taux de souscription compris entre 5 % et 25 %.
+Ce n'est pas forcément une erreur dans les données,
+mais une dérive du comportement des clients.
+
+### 3. Pourquoi ne pas juger le nouveau modèle sur tout le lot 3 ?
+
+Une moitié du lot 3 est utilisée pour entraîner le nouveau modèle.
+Si on utilisait tout le lot pour l'évaluer, les résultats seraient biaisés.
+On garde donc l'autre moitié pour comparer les deux modèles
+sur des données qu'ils n'ont jamais vues.
+
+### 4. Détection de la dérive
+
+On compare les distributions des colonnes age, balance et campaign
+du dernier lot avec celles de l'historique.
+On utilise le PSI pour mesurer cette différence.
+Si au moins une colonne dépasse 0.2, il y a une dérive.
+
+| Lot | PSI age | PSI balance | PSI campaign | Verdict |
+|---|---|---|---|---|
+| lot_1 | 0.083 | 0.066 | 0.077 | Pas de dérive |
+| lot_2 | 0.116 | 0.031 | 0.056 | Pas de dérive |
+| lot_3 | 0.346 | 0.353 | 0.281 | Dérive |
+
+Les valeurs des lots 1 et 2 sont celles du sujet.
+Notre test du lot 3 confirme les valeurs attendues.
+
+### 5. Réentraînement et promotion du modèle
+
+On compare deux modèles HGB.
+
+L'ancien modèle est entraîné uniquement sur l'historique.
+Le nouveau modèle est entraîné sur l'historique, les deux premiers
+lots et une moitié du lot 3.
+
+On compare leurs coûts sur l'autre moitié du lot 3,
+avec un seuil de 0.1.
+
+Nos résultats :
+
+| Modèle | Coût métier |
+|---|---|
+| Ancien | 43430 euros |
+| Nouveau | 17620 euros |
+
+Le nouveau modèle coûte 25810 euros de moins,
+soit une réduction d'environ 59.4 %.
+
+Il devient donc le nouveau champion.
+Il correspond à la version 5 dans notre registre MLflow local.
+
+### 6. Les hyperparamètres sont-ils les mêmes ?
+
+Non, pas forcément. Dans le TP3, on utilisait GridSearchCV
+pour rechercher les meilleurs hyperparamètres.
+
+Dans le réentraînement, on utilise directement build_pipeline("hgb"),
+qui utilise les hyperparamètres par défaut du HGB,
+avec random_state fixé à 42.
+
+Il n'est pas nécessaire de refaire la recherche à chaque
+réentraînement, car cela prend du temps et des ressources.
+On peut la refaire si les performances se dégradent
+ou si les données changent beaucoup.
